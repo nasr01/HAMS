@@ -1,0 +1,116 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Appointments - HAMS{% endblock %}
+
+{% block page_title %}Appointments{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'receptionist:create_appointment' %}" class="btn btn-primary">+ Create Appointment</a>
+{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">All Appointments</h3>
+        <p style="color: var(--gray-500); font-size: 14px; margin-top: 4px;">
+            View and manage hospital appointments
+        </p>
+    </div>
+    
+    <!-- Filters -->
+    <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; padding: 20px; background: var(--gray-50); border-radius: 8px; margin-bottom: 20px;">
+        <div>
+            <label for="date" style="font-size: 13px; font-weight: 500; display: block; margin-bottom: 5px;">Date</label>
+            <input type="date" name="date" id="date" class="form-control" value="{{ selected_date }}">
+        </div>
+        <div>
+            <label for="doctor" style="font-size: 13px; font-weight: 500; display: block; margin-bottom: 5px;">Doctor</label>
+            <select name="doctor" id="doctor" class="form-control">
+                <option value="">All Doctors</option>
+                {% for doctor in doctors %}
+                <option value="{{ doctor.id }}" {% if selected_doctor == doctor.id|stringformat:"s" %}selected{% endif %}>
+                    {{ doctor.full_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="status" style="font-size: 13px; font-weight: 500; display: block; margin-bottom: 5px;">Status</label>
+            <select name="status" id="status" class="form-control">
+                <option value="">All Statuses</option>
+                {% for value, label in statuses %}
+                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display: flex; align-items: flex-end; gap: 10px;">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="{% url 'receptionist:appointments_list' %}" class="btn btn-secondary btn-sm">Clear</a>
+        </div>
+    </form>
+    
+    {% if appointments %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Specialty</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appointment in appointments %}
+            <tr>
+                <td>
+                    <a href="{% url 'receptionist:patient_detail' appointment.patient.pk %}" class="link">
+                        {{ appointment.patient.full_name }}
+                    </a>
+                </td>
+                <td>{{ appointment.doctor.full_name }}</td>
+                <td>{{ appointment.doctor.specialty.name }}</td>
+                <td>{{ appointment.appointment_date|date:"M d, Y" }}</td>
+                <td>{{ appointment.appointment_time|time:"g:i A" }}</td>
+                <td>
+                    <span class="status-badge status-{{ appointment.status|lower }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'receptionist:appointment_detail' appointment.pk %}" class="link">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <div style="display: flex; justify-content: center; align-items: center; padding: 20px; gap: 10px;">
+        {% if page_obj.has_previous %}
+        <a href="?page=1{% if selected_date %}&date={{ selected_date }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn btn-secondary btn-sm">First</a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if selected_date %}&date={{ selected_date }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn btn-secondary btn-sm">Previous</a>
+        {% endif %}
+        
+        <span style="color: var(--gray-600);">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if selected_date %}&date={{ selected_date }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn btn-secondary btn-sm">Next</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if selected_date %}&date={{ selected_date }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}" class="btn btn-secondary btn-sm">Last</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <p style="text-align: center; color: var(--gray-500); padding: 40px;">
+        No appointments found matching your criteria.
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

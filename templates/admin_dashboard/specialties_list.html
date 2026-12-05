@@ -1,0 +1,68 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}Specialties Management{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'admin_dashboard:specialty_add' %}" class="btn btn-primary">
+    <span>➕</span> Add Specialty
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>All Specialties</h3>
+        <div class="card-header-actions">
+            <span class="text-muted">{{ specialties.count }} specialt{{ specialties.count|pluralize:"y,ies" }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if specialties %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Doctors</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for specialty in specialties %}
+                    <tr>
+                        <td><strong>{{ specialty.name }}</strong></td>
+                        <td>{{ specialty.description|truncatewords:15 }}</td>
+                        <td>
+                            <span class="badge badge-info">{{ specialty.doctors.count }} doctor{{ specialty.doctors.count|pluralize }}</span>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{% url 'admin_dashboard:specialty_edit' specialty.id %}" 
+                                   class="btn btn-sm btn-primary" title="Edit">
+                                    ✏️
+                                </a>
+                                <a href="{% url 'admin_dashboard:specialty_delete' specialty.id %}" 
+                                   class="btn btn-sm btn-danger" title="Delete"
+                                   {% if specialty.doctors.count > 0 %}disabled{% endif %}>
+                                    🗑️
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <h4>No specialties yet</h4>
+            <p>Add your first specialty to get started</p>
+            <a href="{% url 'admin_dashboard:specialty_add' %}" class="btn btn-primary">Add Specialty</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

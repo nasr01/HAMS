@@ -1,0 +1,21 @@
+# Core Django
+Django==6.1.4
+
+# Database
+psycopg2-binary==2.9.9  # PostgreSQL adapter (for future migration from SQLite)
+
+# Forms & Validation
+django-crispy-forms==2.3
+crispy-bootstrap5==2.0.0
+
+# Security
+django-environ==0.11.2  # Environment variable management
+
+# Development Tools
+python-decouple==3.8  # Configuration management
+
+# Production Server
+gunicorn==22.0.0  # WSGI HTTP Server
+
+# Timezone Support
+pytz==2024.2

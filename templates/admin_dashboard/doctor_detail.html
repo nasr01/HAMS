@@ -1,0 +1,162 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}Doctor Details{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'admin_dashboard:doctor_edit' doctor.id %}" class="btn btn-primary">
+    <span>✏️</span> Edit Doctor
+</a>
+<a href="{% url 'admin_dashboard:doctor_delete' doctor.id %}" class="btn btn-danger">
+    <span>🗑️</span> Delete
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+    <!-- Doctor Information Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Doctor Information</h3>
+        </div>
+        <div class="card-body">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    {{ doctor.user.first_name.0|upper }}{{ doctor.user.last_name.0|upper }}
+                </div>
+                <div class="profile-info">
+                    <h2>Dr. {{ doctor.user.get_full_name }}</h2>
+                    <p class="text-muted">{{ doctor.specialty.name }}</p>
+                    <div class="profile-badges">
+                        {% if doctor.user.is_active %}
+                            {% if doctor.is_available %}
+                                <span class="badge badge-confirmed">Active</span>
+                            {% else %}
+                                <span class="badge badge-pending">Unavailable</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge badge-cancelled">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Contact Information</h4>
+                <dl class="detail-list">
+                    <dt>Email:</dt>
+                    <dd>{{ doctor.user.email }}</dd>
+                    
+                    <dt>Phone:</dt>
+                    <dd>{{ doctor.user.phone_number|default:"Not provided" }}</dd>
+                    
+                    <dt>Username:</dt>
+                    <dd>{{ doctor.user.username }}</dd>
+                </dl>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Professional Information</h4>
+                <dl class="detail-list">
+                    <dt>License Number:</dt>
+                    <dd>{{ doctor.license_number }}</dd>
+                    
+                    <dt>Specialty:</dt>
+                    <dd>{{ doctor.specialty.name }}</dd>
+                    
+                    <dt>Bio:</dt>
+                    <dd>{{ doctor.bio|default:"No bio provided"|linebreaks }}</dd>
+                </dl>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Account Status</h4>
+                <dl class="detail-list">
+                    <dt>Account Active:</dt>
+                    <dd>{{ doctor.user.is_active|yesno:"Yes,No" }}</dd>
+                    
+                    <dt>Available for Appointments:</dt>
+                    <dd>{{ doctor.is_available|yesno:"Yes,No" }}</dd>
+                    
+                    <dt>Date Joined:</dt>
+                    <dd>{{ doctor.user.date_joined|date:"M d, Y" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Appointment Statistics</h3>
+        </div>
+        <div class="card-body">
+            <div class="stat-item">
+                <div class="stat-label">Total Appointments</div>
+                <div class="stat-value-lg">{{ appointment_stats.total }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Confirmed</div>
+                <div class="stat-value-lg text-success">{{ appointment_stats.confirmed }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Pending</div>
+                <div class="stat-value-lg text-warning">{{ appointment_stats.pending }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Completed</div>
+                <div class="stat-value-lg text-info">{{ appointment_stats.completed }}</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Cancelled</div>
+                <div class="stat-value-lg text-danger">{{ appointment_stats.cancelled }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Appointments -->
+<div class="card">
+    <div class="card-header">
+        <h3>Recent Appointments</h3>
+    </div>
+    <div class="card-body">
+        {% if recent_appointments %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in recent_appointments %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'admin_dashboard:user_detail' appointment.patient.user.id %}">
+                                {{ appointment.patient.user.get_full_name }}
+                            </a>
+                        </td>
+                        <td>{{ appointment.appointment_date|date:"M d, Y" }} • {{ appointment.appointment_time|time:"h:i A" }}</td>
+                        <td>
+                            <span class="badge badge-{{ appointment.status|lower }}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ appointment.notes|truncatewords:10 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No appointments yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

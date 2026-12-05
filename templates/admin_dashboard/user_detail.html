@@ -1,0 +1,169 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}User Details{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'admin_dashboard:user_edit' user_obj.id %}" class="btn btn-primary">
+    <span>✏️</span> Edit User
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>User Information</h3>
+    </div>
+    <div class="card-body">
+        <div class="profile-header">
+            <div class="profile-avatar">
+                {{ user_obj.first_name.0|upper }}{{ user_obj.last_name.0|upper }}
+            </div>
+            <div class="profile-info">
+                <h2>{{ user_obj.get_full_name|default:user_obj.username }}</h2>
+                <p class="text-muted">{{ user_obj.get_role_display }}</p>
+                <div class="profile-badges">
+                    {% if user_obj.is_active %}
+                        <span class="badge badge-confirmed">Active</span>
+                    {% else %}
+                        <span class="badge badge-cancelled">Inactive</span>
+                    {% endif %}
+                    {% if user_obj.is_staff %}
+                        <span class="badge badge-info">Staff</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="detail-section">
+            <h4>Contact Information</h4>
+            <dl class="detail-list">
+                <dt>Username:</dt>
+                <dd>{{ user_obj.username }}</dd>
+                
+                <dt>Email:</dt>
+                <dd>{{ user_obj.email }}</dd>
+                
+                <dt>Phone:</dt>
+                <dd>{{ user_obj.phone_number|default:"Not provided" }}</dd>
+            </dl>
+        </div>
+        
+        <div class="detail-section">
+            <h4>Account Information</h4>
+            <dl class="detail-list">
+                <dt>Role:</dt>
+                <dd>{{ user_obj.get_role_display }}</dd>
+                
+                <dt>Account Status:</dt>
+                <dd>{{ user_obj.is_active|yesno:"Active,Inactive" }}</dd>
+                
+                <dt>Date Joined:</dt>
+                <dd>{{ user_obj.date_joined|date:"F d, Y" }}</dd>
+                
+                <dt>Last Login:</dt>
+                <dd>{{ user_obj.last_login|date:"F d, Y, g:i A"|default:"Never" }}</dd>
+            </dl>
+        </div>
+        
+        {% if user_obj.role == 'DOCTOR' and user_obj.doctor %}
+        <div class="detail-section">
+            <h4>Doctor Information</h4>
+            <dl class="detail-list">
+                <dt>Specialty:</dt>
+                <dd>
+                    <a href="{% url 'admin_dashboard:doctor_detail' user_obj.doctor.id %}">
+                        {{ user_obj.doctor.specialty.name }}
+                    </a>
+                </dd>
+                
+                <dt>License Number:</dt>
+                <dd>{{ user_obj.doctor.license_number }}</dd>
+                
+                <dt>Available for Appointments:</dt>
+                <dd>{{ user_obj.doctor.is_available|yesno:"Yes,No" }}</dd>
+            </dl>
+        </div>
+        {% endif %}
+        
+        {% if user_obj.role == 'PATIENT' and user_obj.patient %}
+        <div class="detail-section">
+            <h4>Patient Information</h4>
+            <dl class="detail-list">
+                <dt>Date of Birth:</dt>
+                <dd>{{ user_obj.patient.date_of_birth|date:"F d, Y" }}</dd>
+                
+                <dt>Gender:</dt>
+                <dd>{{ user_obj.patient.get_gender_display }}</dd>
+                
+                <dt>Blood Group:</dt>
+                <dd>{{ user_obj.patient.blood_group|default:"Not specified" }}</dd>
+                
+                <dt>Address:</dt>
+                <dd>{{ user_obj.patient.address|default:"Not provided"|linebreaks }}</dd>
+            </dl>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if user_obj.role in 'PATIENT,DOCTOR' %}
+<div class="card">
+    <div class="card-header">
+        <h3>Appointment History</h3>
+    </div>
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        {% if user_obj.role == 'PATIENT' %}
+                        <th>Doctor</th>
+                        <th>Specialty</th>
+                        {% else %}
+                        <th>Patient</th>
+                        {% endif %}
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr>
+                        {% if user_obj.role == 'PATIENT' %}
+                        <td>
+                            <a href="{% url 'admin_dashboard:doctor_detail' appointment.doctor.id %}">
+                                Dr. {{ appointment.doctor.user.get_full_name }}
+                            </a>
+                        </td>
+                        <td>{{ appointment.doctor.specialty.name }}</td>
+                        {% else %}
+                        <td>
+                            <a href="{% url 'admin_dashboard:user_detail' appointment.patient.user.id %}">
+                                {{ appointment.patient.user.get_full_name }}
+                            </a>
+                        </td>
+                        {% endif %}
+                        <td>{{ appointment.appointment_date|date:"M d, Y" }} • {{ appointment.appointment_time|time:"h:i A" }}</td>
+                        <td>
+                            <span class="badge badge-{{ appointment.status|lower }}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ appointment.notes|truncatewords:10 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No appointments yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

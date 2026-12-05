@@ -1,0 +1,125 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Update Appointment - HAMS{% endblock %}
+
+{% block page_title %}Update Appointment{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Update Appointment Status</h3>
+    </div>
+    <div class="card-body">
+        <!-- Patient Info Summary -->
+        <div class="appointment-summary" style="background: var(--gray-50); padding: 20px; border-radius: 8px; margin-bottom: 24px;">
+            <div class="summary-row">
+                <div>
+                    <strong>Patient:</strong> {{ appointment.patient.user.get_full_name }}
+                </div>
+                <div>
+                    <strong>Date:</strong> {{ appointment.appointment_date|date:"M d, Y" }}
+                </div>
+                <div>
+                    <strong>Time:</strong> {{ appointment.appointment_time|time:"h:i A" }}
+                </div>
+                <div>
+                    <strong>Current Status:</strong> 
+                    <span class="badge badge-{{ appointment.status|lower }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+            <div class="alert alert-danger">
+                <strong>Please correct the errors below:</strong>
+                <ul>
+                    {% for field, errors in form.errors.items %}
+                        {% for error in errors %}
+                            <li>{{ field }}: {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <div class="form-section">
+                <h4 class="form-section-title">Update Status</h4>
+                
+                <div class="form-group">
+                    <label for="{{ form.status.id_for_label }}" class="required">Appointment Status</label>
+                    <select name="status" id="{{ form.status.id_for_label }}" class="form-control">
+                        {% for value, label in form.fields.status.choices %}
+                        <option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {% if form.status.errors %}
+                        <div class="form-error">{{ form.status.errors.0 }}</div>
+                    {% endif %}
+                    <small class="form-text">
+                        <strong>Status Guide:</strong><br>
+                        • <strong>Pending:</strong> Awaiting confirmation<br>
+                        • <strong>Confirmed:</strong> Appointment confirmed<br>
+                        • <strong>Completed:</strong> Patient attended and consultation completed<br>
+                        • <strong>Cancelled:</strong> Appointment cancelled
+                    </small>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h4 class="form-section-title">Medical Notes</h4>
+                
+                <div class="form-group">
+                    <label for="{{ form.notes.id_for_label }}">Notes</label>
+                    <textarea name="notes" id="{{ form.notes.id_for_label }}" 
+                              class="form-control" rows="6" 
+                              placeholder="Add consultation notes, diagnosis, prescriptions, or follow-up instructions...">{{ form.notes.value|default:'' }}</textarea>
+                    {% if form.notes.errors %}
+                        <div class="form-error">{{ form.notes.errors.0 }}</div>
+                    {% endif %}
+                    <small class="form-text">These notes will be visible in the appointment record</small>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Update Appointment</button>
+                <a href="{% url 'doctors:appointment_detail' appointment.id %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Quick Actions Info -->
+<div class="card">
+    <div class="card-header">
+        <h3>💡 Quick Tips</h3>
+    </div>
+    <div class="card-body">
+        <ul style="margin: 0; padding-left: 20px;">
+            <li>Mark as <strong>Completed</strong> after successfully consulting with the patient</li>
+            <li>Add detailed notes for future reference and patient history</li>
+            <li>Use <strong>Cancelled</strong> if the patient didn't show up or cancelled</li>
+            <li>Keep notes professional and factual</li>
+        </ul>
+    </div>
+</div>
+
+<style>
+.appointment-summary {
+    display: grid;
+    gap: 12px;
+}
+.summary-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+}
+</style>
+{% endblock %}

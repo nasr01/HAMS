@@ -1,0 +1,123 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Appointment Details - HAMS{% endblock %}
+
+{% block page_title %}Appointment Details{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">Appointment Information</h3>
+        <span class="status-badge status-{{ appointment.status|lower }}">
+            {{ appointment.get_status_display }}
+        </span>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 10px 0;">
+        <!-- Left Column -->
+        <div>
+            <div style="margin-bottom: 25px;">
+                <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px;">
+                    Patient Information
+                </h4>
+                <p style="font-size: 18px; font-weight: 600; color: var(--gray-900); margin-bottom: 4px;">
+                    {{ appointment.patient.full_name }}
+                </p>
+                <p style="color: var(--gray-600); margin-bottom: 2px;">
+                    <strong>Email:</strong> {{ appointment.patient.user.email }}
+                </p>
+                <p style="color: var(--gray-600); margin-bottom: 2px;">
+                    <strong>Phone:</strong> {{ appointment.patient.phone_number }}
+                </p>
+                <p style="color: var(--gray-600);">
+                    <a href="{% url 'receptionist:patient_detail' appointment.patient.pk %}" class="link">View Patient Details</a>
+                </p>
+            </div>
+            
+            <div style="margin-bottom: 25px;">
+                <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px;">
+                    Doctor Information
+                </h4>
+                <p style="font-size: 18px; font-weight: 600; color: var(--gray-900); margin-bottom: 4px;">
+                    {{ appointment.doctor.full_name }}
+                </p>
+                <p style="color: var(--gray-600); margin-bottom: 2px;">
+                    <strong>Specialty:</strong> {{ appointment.doctor.specialty.name }}
+                </p>
+                <p style="color: var(--gray-600);">
+                    <strong>Phone:</strong> {{ appointment.doctor.phone_number }}
+                </p>
+            </div>
+            
+            {% if appointment.notes %}
+            <div>
+                <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px;">
+                    Notes
+                </h4>
+                <p style="color: var(--gray-700); line-height: 1.6;">
+                    {{ appointment.notes }}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Right Column -->
+        <div>
+            <div style="margin-bottom: 25px;">
+                <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px;">
+                    Appointment Schedule
+                </h4>
+                <p style="color: var(--gray-700); margin-bottom: 8px;">
+                    <strong>Date:</strong> {{ appointment.appointment_date|date:"l, F d, Y" }}
+                </p>
+                <p style="color: var(--gray-700); margin-bottom: 8px;">
+                    <strong>Time:</strong> {{ appointment.appointment_time|time:"g:i A" }}
+                </p>
+                <p style="color: var(--gray-700);">
+                    <strong>Status:</strong> 
+                    <span class="status-badge status-{{ appointment.status|lower }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </p>
+            </div>
+            
+            <div style="margin-bottom: 25px;">
+                <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px;">
+                    Booking Information
+                </h4>
+                <p style="color: var(--gray-700); margin-bottom: 8px;">
+                    <strong>Created:</strong> {{ appointment.created_at|date:"M d, Y at g:i A" }}
+                </p>
+                {% if appointment.created_by %}
+                <p style="color: var(--gray-700);">
+                    <strong>Created by:</strong> {{ appointment.created_by.get_full_name|default:appointment.created_by.username }}
+                </p>
+                {% endif %}
+            </div>
+            
+            <!-- Update Status Form -->
+            <div>
+                <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px;">
+                    Update Status
+                </h4>
+                <form method="post" action="{% url 'receptionist:update_appointment_status' appointment.pk %}">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <select name="status" class="form-control" style="margin-bottom: 10px;">
+                            {% for value, label in appointment.Status.choices %}
+                            <option value="{{ value }}" {% if appointment.status == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--gray-200);">
+        <a href="{% url 'receptionist:appointments_list' %}" class="btn btn-secondary">Back to Appointments</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,266 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Create Appointment - HAMS{% endblock %}
+
+{% block page_title %}Create Appointment{% endblock %}
+
+{% block sidebar_nav %}
+<a href="{% url 'receptionist:dashboard' %}" class="sidebar-nav-item">
+    <span class="sidebar-nav-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    </span>
+    <span>Dashboard</span>
+</a>
+<a href="{% url 'receptionist:appointments_list' %}" class="sidebar-nav-item">
+    <span class="sidebar-nav-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    </span>
+    <span>Appointments</span>
+</a>
+<a href="{% url 'receptionist:patients_list' %}" class="sidebar-nav-item">
+    <span class="sidebar-nav-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </span>
+    <span>Patients</span>
+</a>
+<a href="{% url 'receptionist:create_appointment' %}" class="sidebar-nav-item active">
+    <span class="sidebar-nav-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    </span>
+    <span>Create Appointment</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">Create Appointment</h3>
+        <p style="color: var(--gray-500); font-size: 14px; margin-top: 4px;">
+            Schedule a new patient visit at Crestview Hospital.
+        </p>
+    </div>
+    
+    <form method="post" id="appointmentForm">
+        {% csrf_token %}
+        
+        <!-- Select Patient -->
+        <div class="form-group">
+            <label for="patient" class="form-label">Select Patient *</label>
+            <select name="patient" id="patient" class="form-control" required>
+                <option value="">Choose a patient</option>
+                {% for patient in patients %}
+                <option value="{{ patient.id }}" {% if selected_patient_id == patient.id %}selected{% endif %}>
+                    {{ patient.full_name }} - {{ patient.user.email }}
+                </option>
+                {% endfor %}
+            </select>
+            <p class="form-text">Select the patient for this appointment</p>
+        </div>
+        
+        <!-- Select Specialty (Optional for filtering) -->
+        <div class="form-group">
+            <label for="specialty" class="form-label">Select Specialty (Optional)</label>
+            <select name="specialty" id="specialty" class="form-control">
+                <option value="">Choose a specialty</option>
+                {% for specialty in specialties %}
+                <option value="{{ specialty.id }}" {% if selected_specialty.id == specialty.id %}selected{% endif %}>
+                    {{ specialty.name }}
+                </option>
+                {% endfor %}
+            </select>
+            <p class="form-text">Filter doctors by specialty</p>
+        </div>
+        
+        <!-- Select Doctor -->
+        <div class="form-group">
+            <label for="doctor" class="form-label">Select Doctor *</label>
+            <select name="doctor" id="doctor" class="form-control" required>
+                <option value="">Choose a doctor</option>
+                {% if doctors %}
+                    {% for doctor in doctors %}
+                    <option value="{{ doctor.id }}" {% if selected_doctor.id == doctor.id %}selected{% endif %}>
+                        {{ doctor.full_name }} - {{ doctor.specialty.name }}
+                    </option>
+                    {% endfor %}
+                {% else %}
+                    {% for doctor in specialties.0.doctors.all %}
+                    <option value="{{ doctor.id }}">
+                        {{ doctor.full_name }} - {{ doctor.specialty.name }}
+                    </option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+            <p class="form-text">Select the doctor for this appointment</p>
+        </div>
+        
+        <!-- Select Date -->
+        <div class="form-group">
+            <label for="appointment_date" class="form-label">Select Date *</label>
+            <input type="date" name="appointment_date" id="appointment_date" class="form-control" 
+                   min="{{ today|date:'Y-m-d' }}" value="{% if selected_date %}{{ selected_date|date:'Y-m-d' }}{% endif %}" required>
+            <p class="form-text">Choose appointment date</p>
+        </div>
+        
+        <!-- Select Time Slot -->
+        {% if available_slots %}
+        <div class="form-group">
+            <label class="form-label">Select Available Time Slot *</label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 10px;">
+                {% for slot in available_slots %}
+                <label class="time-slot-btn">
+                    <input type="radio" name="appointment_time" value="{{ slot|time:'H:i:s' }}" required>
+                    <span>{{ slot|time:"g:i A" }}</span>
+                </label>
+                {% empty %}
+                <p style="color: var(--gray-500);">No available slots for this date.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Appointment Status -->
+        {% if available_slots %}
+        <div class="form-group">
+            <label for="status" class="form-label">Appointment Status</label>
+            <select name="status" id="status" class="form-control">
+                {% for value, label in statuses %}
+                <option value="{{ value }}" {% if value == 'CONFIRMED' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <p class="form-text">Set initial appointment status</p>
+        </div>
+        
+        <!-- Notes -->
+        <div class="form-group">
+            <label for="notes" class="form-label">Notes (Optional)</label>
+            <textarea name="notes" id="notes" class="form-control" rows="3" 
+                      placeholder="Additional notes or reason for visit"></textarea>
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <a href="{% url 'receptionist:dashboard' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Appointment</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<style>
+/* Time Slot Button Styles */
+.time-slot-btn {
+    position: relative;
+    display: block;
+    cursor: pointer;
+}
+
+.time-slot-btn input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.time-slot-btn span {
+    display: block;
+    padding: 8px 12px;
+    border: 2px solid var(--gray-300);
+    border-radius: 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-700);
+    background: var(--white);
+    transition: all 0.2s;
+}
+
+.time-slot-btn input[type="radio"]:checked + span {
+    background: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: var(--white);
+}
+
+.time-slot-btn:hover span {
+    border-color: var(--primary-blue);
+    color: var(--primary-blue);
+}
+
+.time-slot-btn input[type="radio"]:checked + span:hover {
+    color: var(--white);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle specialty selection
+    const specialtySelect = document.getElementById('specialty');
+    if (specialtySelect) {
+        specialtySelect.addEventListener('change', function() {
+            const currentUrl = new URL(window.location);
+            const patient = document.getElementById('patient').value;
+            
+            if (this.value) {
+                currentUrl.searchParams.set('specialty', this.value);
+            } else {
+                currentUrl.searchParams.delete('specialty');
+            }
+            
+            // Preserve patient selection
+            if (patient) {
+                currentUrl.searchParams.set('patient', patient);
+            }
+            
+            currentUrl.searchParams.delete('doctor');
+            currentUrl.searchParams.delete('date');
+            window.location.href = currentUrl.toString();
+        });
+    }
+    
+    // Handle doctor selection
+    const doctorSelect = document.getElementById('doctor');
+    if (doctorSelect) {
+        doctorSelect.addEventListener('change', function() {
+            const specialty = document.getElementById('specialty').value;
+            const patient = document.getElementById('patient').value;
+            
+            if (this.value) {
+                const currentUrl = new URL(window.location);
+                if (specialty) currentUrl.searchParams.set('specialty', specialty);
+                if (patient) currentUrl.searchParams.set('patient', patient);
+                currentUrl.searchParams.set('doctor', this.value);
+                currentUrl.searchParams.delete('date');
+                window.location.href = currentUrl.toString();
+            }
+        });
+    }
+    
+    // Handle date selection
+    const dateInput = document.getElementById('appointment_date');
+    if (dateInput) {
+        dateInput.addEventListener('change', function() {
+            const specialty = document.getElementById('specialty').value;
+            const doctor = document.getElementById('doctor').value;
+            const patient = document.getElementById('patient').value;
+            
+            if (this.value && doctor) {
+                const currentUrl = new URL(window.location);
+                if (specialty) currentUrl.searchParams.set('specialty', specialty);
+                if (doctor) currentUrl.searchParams.set('doctor', doctor);
+                if (patient) currentUrl.searchParams.set('patient', patient);
+                currentUrl.searchParams.set('date', this.value);
+                window.location.href = currentUrl.toString();
+            }
+        });
+    }
+    
+    // Restore patient selection from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const patientId = urlParams.get('patient');
+    const patientSelect = document.getElementById('patient');
+    
+    if (patientId && patientSelect) {
+        patientSelect.value = patientId;
+    }
+});
+</script>
+{% endblock %}

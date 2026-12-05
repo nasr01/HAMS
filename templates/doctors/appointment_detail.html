@@ -1,0 +1,129 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Appointment Details - HAMS{% endblock %}
+
+{% block page_title %}Appointment Details{% endblock %}
+
+{% block header_actions %}
+{% if appointment.status in 'PENDING,CONFIRMED' %}
+<a href="{% url 'doctors:appointment_update' appointment.id %}" class="btn btn-primary">
+    <span>✏️</span> Update Status
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+    <!-- Appointment Information -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Appointment Information</h3>
+            <span class="badge badge-{{ appointment.status|lower }}">
+                {{ appointment.get_status_display }}
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="detail-section">
+                <h4>Schedule</h4>
+                <dl class="detail-list">
+                    <dt>Date:</dt>
+                    <dd>{{ appointment.appointment_date|date:"l, F d, Y" }}</dd>
+                    
+                    <dt>Time:</dt>
+                    <dd>{{ appointment.appointment_time|time:"h:i A" }}</dd>
+                    
+                    <dt>Status:</dt>
+                    <dd>
+                        <span class="badge badge-{{ appointment.status|lower }}">
+                            {{ appointment.get_status_display }}
+                        </span>
+                    </dd>
+                    
+                    <dt>Booked on:</dt>
+                    <dd>{{ appointment.created_at|date:"M d, Y, g:i A" }}</dd>
+                </dl>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Notes</h4>
+                {% if appointment.notes %}
+                <p>{{ appointment.notes|linebreaks }}</p>
+                {% else %}
+                <p class="text-muted">No notes added</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Patient Information -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Patient Information</h3>
+        </div>
+        <div class="card-body">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    {{ appointment.patient.user.first_name.0|upper }}{{ appointment.patient.user.last_name.0|upper }}
+                </div>
+                <div class="profile-info">
+                    <h2>{{ appointment.patient.user.get_full_name }}</h2>
+                    <p class="text-muted">Patient</p>
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Personal Information</h4>
+                <dl class="detail-list">
+                    <dt>Date of Birth:</dt>
+                    <dd>{{ appointment.patient.date_of_birth|date:"F d, Y" }}</dd>
+                    
+                    <dt>Age:</dt>
+                    <dd>{% widthratio appointment.patient.date_of_birth.year 1 -1 %}{% now "Y" as current_year %}{{ current_year|add:appointment.patient.date_of_birth.year|add:"-"|cut:"-" }} years</dd>
+                    
+                    <dt>Gender:</dt>
+                    <dd>{{ appointment.patient.get_gender_display }}</dd>
+                    
+                    {% if appointment.patient.blood_group %}
+                    <dt>Blood Group:</dt>
+                    <dd>{{ appointment.patient.blood_group }}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Contact Information</h4>
+                <dl class="detail-list">
+                    <dt>Email:</dt>
+                    <dd>{{ appointment.patient.user.email }}</dd>
+                    
+                    <dt>Phone:</dt>
+                    <dd>{{ appointment.patient.user.phone_number|default:"Not provided" }}</dd>
+                    
+                    {% if appointment.patient.address %}
+                    <dt>Address:</dt>
+                    <dd>{{ appointment.patient.address }}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+{% if appointment.status in 'PENDING,CONFIRMED' %}
+<div class="card">
+    <div class="card-header">
+        <h3>Quick Actions</h3>
+    </div>
+    <div class="card-body">
+        <div class="action-buttons">
+            <a href="{% url 'doctors:appointment_update' appointment.id %}" class="btn btn-primary">
+                Update Status & Add Notes
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

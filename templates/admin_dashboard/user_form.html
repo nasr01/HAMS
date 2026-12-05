@@ -1,0 +1,103 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}Edit User{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Edit User</h3>
+    </div>
+    <div class="card-body">
+        {% if is_self_edit %}
+        <div class="alert alert-info">
+            <strong>ℹ️ Note:</strong> You are editing your own account. Role and account status changes are disabled to prevent self-lockout.
+        </div>
+        {% endif %}
+        
+        <form method="post" class="form">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+            <div class="alert alert-danger">
+                <strong>Please correct the errors below:</strong>
+                <ul>
+                    {% for field, errors in form.errors.items %}
+                        {% for error in errors %}
+                            <li>{{ field }}: {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <div class="form-section">
+                <h4 class="form-section-title">Personal Information</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ form.first_name.id_for_label }}" class="required">First Name</label>
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}
+                            <div class="form-error">{{ form.first_name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.last_name.id_for_label }}" class="required">Last Name</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                            <div class="form-error">{{ form.last_name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ form.email.id_for_label }}" class="required">Email</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="form-error">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ form.phone_number.id_for_label }}">Phone Number</label>
+                        {{ form.phone_number }}
+                        {% if form.phone_number.errors %}
+                            <div class="form-error">{{ form.phone_number.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <h4 class="form-section-title">Account Settings</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="{{ form.role.id_for_label }}" class="required">Role</label>
+                        {{ form.role }}
+                        {% if form.role.errors %}
+                            <div class="form-error">{{ form.role.errors.0 }}</div>
+                        {% endif %}
+                        {% if is_self_edit %}
+                        <small class="form-text text-muted">Cannot modify your own role</small>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            {{ form.is_active }}
+                            <span>Account is active</span>
+                        </label>
+                        {% if is_self_edit %}
+                        <small class="form-text text-muted">Cannot deactivate your own account</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Update User</button>
+                <a href="{% url 'admin_dashboard:users_list' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

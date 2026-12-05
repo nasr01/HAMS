@@ -1,0 +1,55 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}Delete Doctor{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Delete Doctor</h3>
+    </div>
+    <div class="card-body">
+        {% if has_appointments %}
+        <div class="alert alert-warning">
+            <strong>⚠️ Warning:</strong> This doctor has {{ appointment_count }} appointment{{ appointment_count|pluralize }}.
+            <p class="mt-2">Instead of deleting, we will deactivate the doctor's account to preserve appointment history.</p>
+        </div>
+        {% endif %}
+        
+        <div class="confirm-delete-section">
+            <div class="profile-summary">
+                <div class="profile-avatar-lg">
+                    {{ doctor.user.first_name.0|upper }}{{ doctor.user.last_name.0|upper }}
+                </div>
+                <div>
+                    <h4>Dr. {{ doctor.user.get_full_name }}</h4>
+                    <p class="text-muted">{{ doctor.specialty.name }}</p>
+                    <p class="text-muted">License: {{ doctor.license_number }}</p>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                {% if has_appointments %}
+                <p>Are you sure you want to deactivate this doctor? The account will be marked as inactive but all appointment records will be preserved.</p>
+                {% else %}
+                <p>Are you sure you want to delete this doctor? This action cannot be undone.</p>
+                {% endif %}
+            </div>
+            
+            <form method="post" class="mt-4">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-danger">
+                        {% if has_appointments %}
+                        Deactivate Doctor
+                        {% else %}
+                        Delete Doctor
+                        {% endif %}
+                    </button>
+                    <a href="{% url 'admin_dashboard:doctors_list' %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}Appointments Management{% endblock %}
+
+{% block content %}
+<!-- Filter Section -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="filter-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="status">Filter by Status:</label>
+                    <select name="status" id="status" class="form-control" onchange="this.form.submit()">
+                        <option value="">All Status</option>
+                        <option value="PENDING" {% if request.GET.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                        <option value="CONFIRMED" {% if request.GET.status == 'CONFIRMED' %}selected{% endif %}>Confirmed</option>
+                        <option value="COMPLETED" {% if request.GET.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                        <option value="CANCELLED" {% if request.GET.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="date">Filter by Date:</label>
+                    <select name="date" id="date" class="form-control" onchange="this.form.submit()">
+                        <option value="">All Dates</option>
+                        <option value="today" {% if request.GET.date == 'today' %}selected{% endif %}>Today</option>
+                        <option value="week" {% if request.GET.date == 'week' %}selected{% endif %}>This Week</option>
+                        <option value="month" {% if request.GET.date == 'month' %}selected{% endif %}>This Month</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="doctor">Filter by Doctor:</label>
+                    <select name="doctor" id="doctor" class="form-control" onchange="this.form.submit()">
+                        <option value="">All Doctors</option>
+                        {% for doctor in doctors %}
+                        <option value="{{ doctor.id }}" {% if request.GET.doctor|stringformat:"s" == doctor.id|stringformat:"s" %}selected{% endif %}>
+                            Dr. {{ doctor.user.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="search">Search Patient:</label>
+                    <input type="text" name="search" id="search" class="form-control" 
+                           placeholder="Patient name" value="{{ request.GET.search }}">
+                </div>
+                <div class="form-group align-self-end">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a href="{% url 'admin_dashboard:appointments_list' %}" class="btn btn-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Appointments Table -->
+<div class="card">
+    <div class="card-header">
+        <h3>All Appointments</h3>
+        <div class="card-header-actions">
+            <span class="text-muted">{{ appointments.count }} appointment{{ appointments.count|pluralize }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Specialty</th>
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr>
+                        <td><strong>#{{ appointment.id }}</strong></td>
+                        <td>
+                            <a href="{% url 'admin_dashboard:user_detail' appointment.patient.user.id %}">
+                                {{ appointment.patient.user.get_full_name }}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{% url 'admin_dashboard:doctor_detail' appointment.doctor.id %}">
+                                Dr. {{ appointment.doctor.user.get_full_name }}
+                            </a>
+                        </td>
+                        <td>{{ appointment.doctor.specialty.name }}</td>
+                        <td>
+                            <div>{{ appointment.appointment_date|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ appointment.appointment_time|time:"h:i A" }}</small>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ appointment.status|lower }}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ appointment.notes|truncatewords:8 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📅</div>
+            <h4>No appointments found</h4>
+            <p>Try adjusting your filters</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

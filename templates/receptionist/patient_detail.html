@@ -1,0 +1,92 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Patient Details - HAMS{% endblock %}
+
+{% block page_title %}Patient Details{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">Patient Information</h3>
+        <a href="{% url 'receptionist:patients_list' %}" class="btn btn-secondary btn-sm">Back to Patients</a>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 10px 0; margin-bottom: 30px;">
+        <!-- Left Column -->
+        <div>
+            <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 15px;">
+                Personal Information
+            </h4>
+            <p style="margin-bottom: 10px;"><strong>Name:</strong> {{ patient.full_name }}</p>
+            <p style="margin-bottom: 10px;"><strong>Email:</strong> {{ patient.user.email }}</p>
+            <p style="margin-bottom: 10px;"><strong>Phone:</strong> {{ patient.phone_number }}</p>
+            <p style="margin-bottom: 10px;"><strong>Date of Birth:</strong> {{ patient.date_of_birth|date:"F d, Y" }} ({{ patient.age }} years)</p>
+            <p style="margin-bottom: 10px;"><strong>Gender:</strong> {{ patient.get_gender_display }}</p>
+            <p style="margin-bottom: 10px;"><strong>Blood Group:</strong> {{ patient.blood_group|default:"Not specified" }}</p>
+        </div>
+        
+        <!-- Right Column -->
+        <div>
+            <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 15px;">
+                Contact & Account
+            </h4>
+            <p style="margin-bottom: 10px;"><strong>Address:</strong><br>{{ patient.address }}</p>
+            <p style="margin-bottom: 10px;"><strong>Username:</strong> {{ patient.user.username }}</p>
+            <p style="margin-bottom: 10px;"><strong>Registered:</strong> {{ patient.created_at|date:"F d, Y" }}</p>
+        </div>
+    </div>
+    
+    {% if patient.medical_history %}
+    <div style="margin-bottom: 30px;">
+        <h4 style="font-size: 14px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; margin-bottom: 15px;">
+            Medical History
+        </h4>
+        <p style="color: var(--gray-700); line-height: 1.6;">{{ patient.medical_history }}</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">Appointment History</h3>
+    </div>
+    
+    {% if appointments %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Doctor</th>
+                <th>Specialty</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appointment in appointments %}
+            <tr>
+                <td>{{ appointment.doctor.full_name }}</td>
+                <td>{{ appointment.doctor.specialty.name }}</td>
+                <td>{{ appointment.appointment_date|date:"M d, Y" }}</td>
+                <td>{{ appointment.appointment_time|time:"g:i A" }}</td>
+                <td>
+                    <span class="status-badge status-{{ appointment.status|lower }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'receptionist:appointment_detail' appointment.pk %}" class="link">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="text-align: center; color: var(--gray-500); padding: 40px;">
+        No appointments found for this patient.
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

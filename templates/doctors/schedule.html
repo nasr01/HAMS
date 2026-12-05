@@ -1,0 +1,176 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}My Schedule - HAMS{% endblock %}
+
+{% block page_title %}My Schedule{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="stats-grid" style="grid-template-columns: repeat(5, 1fr); margin-bottom: 24px;">
+    <div class="stat-card">
+        <div class="stat-content">
+            <div class="stat-label">Total</div>
+            <div class="stat-value">{{ stats.total }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-content">
+            <div class="stat-label">Today</div>
+            <div class="stat-value">{{ stats.today }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-content">
+            <div class="stat-label">Upcoming</div>
+            <div class="stat-value">{{ stats.upcoming }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-content">
+            <div class="stat-label">Pending</div>
+            <div class="stat-value">{{ stats.pending }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-content">
+            <div class="stat-label">Confirmed</div>
+            <div class="stat-value">{{ stats.confirmed }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="filter-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date">Filter by Date:</label>
+                    <select name="date" id="date" class="form-control" onchange="this.form.submit()">
+                        <option value="">All Dates</option>
+                        <option value="today" {% if request.GET.date == 'today' %}selected{% endif %}>Today</option>
+                        <option value="upcoming" {% if request.GET.date == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                        <option value="week" {% if request.GET.date == 'week' %}selected{% endif %}>This Week</option>
+                        <option value="past" {% if request.GET.date == 'past' %}selected{% endif %}>Past</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="status">Filter by Status:</label>
+                    <select name="status" id="status" class="form-control" onchange="this.form.submit()">
+                        <option value="">All Status</option>
+                        <option value="PENDING" {% if request.GET.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                        <option value="CONFIRMED" {% if request.GET.status == 'CONFIRMED' %}selected{% endif %}>Confirmed</option>
+                        <option value="COMPLETED" {% if request.GET.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                        <option value="CANCELLED" {% if request.GET.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="search">Search Patient:</label>
+                    <input type="text" name="search" id="search" class="form-control" 
+                           placeholder="Patient name" value="{{ request.GET.search }}">
+                </div>
+                <div class="form-group align-self-end">
+                    <button type="submit" class="btn btn-primary">Search</button>
+                    <a href="{% url 'doctors:schedule' %}" class="btn btn-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Appointments Table -->
+<div class="card">
+    <div class="card-header">
+        <h3>All Appointments</h3>
+        <div class="card-header-actions">
+            <span class="text-muted">{{ page_obj.paginator.count }} appointment{{ page_obj.paginator.count|pluralize }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <div class="user-avatar-sm">
+                                    {{ appointment.patient.user.first_name.0|upper }}{{ appointment.patient.user.last_name.0|upper }}
+                                </div>
+                                <div>
+                                    <strong>{{ appointment.patient.user.get_full_name }}</strong>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ appointment.appointment_date|date:"M d, Y" }}</td>
+                        <td>{{ appointment.appointment_time|time:"h:i A" }}</td>
+                        <td>
+                            <span class="badge badge-{{ appointment.status|lower }}">
+                                {{ appointment.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ appointment.notes|truncatewords:5|default:"-" }}</td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{% url 'doctors:appointment_detail' appointment.id %}" 
+                                   class="btn btn-sm btn-secondary" title="View">
+                                    👁️
+                                </a>
+                                {% if appointment.status in 'PENDING,CONFIRMED' %}
+                                <a href="{% url 'doctors:appointment_update' appointment.id %}" 
+                                   class="btn btn-sm btn-primary" title="Update">
+                                    ✏️
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            <span class="page-info">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </span>
+            <div class="page-links">
+                {% if page_obj.has_previous %}
+                    <a href="?page=1{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" class="page-link">First</a>
+                    <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" class="page-link">Previous</a>
+                {% endif %}
+                
+                <span class="page-current">{{ page_obj.number }}</span>
+                
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" class="page-link">Next</a>
+                    <a href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.date %}&date={{ request.GET.date }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}" class="page-link">Last</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📅</div>
+            <h4>No appointments found</h4>
+            <p>Try adjusting your filters</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

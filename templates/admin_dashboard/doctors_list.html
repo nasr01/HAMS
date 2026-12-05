@@ -1,0 +1,94 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block page_title %}Doctors Management{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'admin_dashboard:doctor_add' %}" class="btn btn-primary">
+    <span>➕</span> Add Doctor
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>All Doctors</h3>
+        <div class="card-header-actions">
+            <span class="text-muted">{{ doctors.count }} doctor{{ doctors.count|pluralize }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if doctors %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Specialty</th>
+                        <th>License Number</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doctor in doctors %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <div class="user-avatar-sm">
+                                    {{ doctor.user.first_name.0|upper }}{{ doctor.user.last_name.0|upper }}
+                                </div>
+                                <div>
+                                    <strong>Dr. {{ doctor.user.get_full_name }}</strong>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ doctor.user.email }}</td>
+                        <td>{{ doctor.user.phone_number|default:"-" }}</td>
+                        <td>{{ doctor.specialty.name }}</td>
+                        <td>{{ doctor.license_number }}</td>
+                        <td>
+                            {% if doctor.user.is_active %}
+                                {% if doctor.is_available %}
+                                    <span class="badge badge-confirmed">Active</span>
+                                {% else %}
+                                    <span class="badge badge-pending">Unavailable</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge badge-cancelled">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{% url 'admin_dashboard:doctor_detail' doctor.id %}" 
+                                   class="btn btn-sm btn-secondary" title="View">
+                                    👁️
+                                </a>
+                                <a href="{% url 'admin_dashboard:doctor_edit' doctor.id %}" 
+                                   class="btn btn-sm btn-primary" title="Edit">
+                                    ✏️
+                                </a>
+                                <a href="{% url 'admin_dashboard:doctor_delete' doctor.id %}" 
+                                   class="btn btn-sm btn-danger" title="Delete">
+                                    🗑️
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">👨‍⚕️</div>
+            <h4>No doctors yet</h4>
+            <p>Add your first doctor to get started</p>
+            <a href="{% url 'admin_dashboard:doctor_add' %}" class="btn btn-primary">Add Doctor</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

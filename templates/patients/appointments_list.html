@@ -1,0 +1,89 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}My Appointments - HAMS{% endblock %}
+
+{% block page_title %}My Appointments{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'patients:book_appointment' %}" class="btn btn-primary">+ Book an Appointment</a>
+{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="card-header">
+        <h3 class="card-title">My Appointments</h3>
+        <p style="color: var(--gray-500); font-size: 14px; margin-top: 4px;">
+            View your scheduled and past hospital appointments.
+        </p>
+    </div>
+    
+    {% if appointments %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Doctor Name</th>
+                <th>Specialty</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appointment in appointments %}
+            <tr>
+                <td>{{ appointment.doctor.full_name }}</td>
+                <td>{{ appointment.doctor.specialty.name }}</td>
+                <td>{{ appointment.appointment_date|date:"M d, Y" }}</td>
+                <td>{{ appointment.appointment_time|time:"g:i A" }}</td>
+                <td>
+                    <span class="status-badge status-{{ appointment.status|lower }}">
+                        {{ appointment.get_status_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'patients:appointment_detail' appointment.pk %}" class="link">View</a>
+                    {% if appointment.can_be_cancelled %}
+                    &nbsp;|&nbsp;
+                    <a href="{% url 'patients:cancel_appointment' appointment.pk %}" 
+                       class="link" style="color: var(--status-cancelled);"
+                       onclick="return confirm('Are you sure you want to cancel this appointment?');">Cancel</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <div style="display: flex; justify-content: center; align-items: center; padding: 20px; gap: 10px;">
+        {% if page_obj.has_previous %}
+        <a href="?page=1" class="btn btn-secondary btn-sm">First</a>
+        <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm">Previous</a>
+        {% endif %}
+        
+        <span style="color: var(--gray-600);">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm">Next</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}" class="btn btn-secondary btn-sm">Last</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <div style="text-align: center; padding: 60px 20px;">
+        <div style="font-size: 48px; margin-bottom: 20px;">📅</div>
+        <h3 style="color: var(--gray-700); margin-bottom: 10px;">No Appointments Yet</h3>
+        <p style="color: var(--gray-500); margin-bottom: 20px;">
+            You haven't booked any appointments. Schedule your first appointment today!
+        </p>
+        <a href="{% url 'patients:book_appointment' %}" class="btn btn-primary">Book an Appointment</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
